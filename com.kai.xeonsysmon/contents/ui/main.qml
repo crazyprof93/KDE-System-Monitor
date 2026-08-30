@@ -9,6 +9,7 @@ Item {
     property var coreData: []
     property var coreOrder: []
     property real cpuPercent: 0
+    property var cpuTemps: []
     property var ramData: ({ "percent": 0, "used_gb": 0, "total_gb": 0, "used_mb": 0, "total_mb": 0 })
     property var vramData: ({ "percent": 0, "used_mb": 0, "total_mb": 0 })
 
@@ -47,6 +48,7 @@ Item {
                 var payload = JSON.parse(d["stdout"]);
                 root.coreData = payload.cores;
                 root.coreOrder = payload.core_order;
+                root.cpuTemps = payload.cpu_temps || [];
                 root.ramData = payload.ram;
                 root.vramData = payload.vram;
                 var sum = 0;

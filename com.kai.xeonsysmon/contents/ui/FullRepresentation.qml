@@ -157,5 +157,10 @@ Item {
             value: root.vramData.percent / 100
             Layout.fillWidth: true
         }
+
+        PlasmaComponents.Label {
+            text: "CPU-Temperatur: " + (root.cpuTemps.length ? root.cpuTemps.map(function(t) { return t.toFixed(1); }).join(" / ") : "n/a") + " °C"
+            font.bold: true
+        }
     }
 }

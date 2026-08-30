@@ -112,7 +112,7 @@ MouseArea {
             spacing: 0
 
             Text {
-                text: "CPU: " + root.cpuPercent.toFixed(0) + " %"
+                text: "CPU: " + root.cpuPercent.toFixed(0) + " %  |  " + (root.cpuTemps.length ? root.cpuTemps.map(function(t) { return t.toFixed(0); }).join(" / ") : "n/a") + " °C"
                 color: PlasmaCore.Theme.textColor
                 font.pointSize: compact.labelSize()
                 verticalAlignment: Text.AlignVCenter

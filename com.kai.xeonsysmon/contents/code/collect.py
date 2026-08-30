@@ -127,6 +127,30 @@ def read_mem():
     }
 
 
+def read_cpu_temps():
+    temps = []
+    base = '/sys/class/thermal'
+    try:
+        for zone in sorted(os.listdir(base)):
+            if not zone.startswith('thermal_zone'):
+                continue
+            zone_dir = os.path.join(base, zone)
+            ttype_path = os.path.join(zone_dir, 'type')
+            temp_path = os.path.join(zone_dir, 'temp')
+            try:
+                with open(ttype_path) as f:
+                    ttype = f.read().strip()
+                with open(temp_path) as f:
+                    temp = int(f.read().strip())
+                if 'x86_pkg_temp' in ttype or 'coretemp' in ttype or 'cpu' in ttype.lower():
+                    temps.append(round(temp / 1000.0, 1))
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return temps
+
+
 def read_vram():
     try:
         out = subprocess.check_output(
@@ -176,7 +200,8 @@ def main():
         'cores': [round(c['percent'], 1) for c in cores],
         'core_order': [list(c['key']) for c in cores],
         'ram': read_mem(),
-        'vram': read_vram()
+        'vram': read_vram(),
+        'cpu_temps': read_cpu_temps()
     }
     print(json.dumps(out))
 
