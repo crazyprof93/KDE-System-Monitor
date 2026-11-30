@@ -1,7 +1,7 @@
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
-import org.kde.plasma.plasmoid 2.0
-import org.kde.plasma.core 2.0 as PlasmaCore
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
 
 MouseArea {
     id: compact
@@ -33,7 +33,7 @@ MouseArea {
     RowLayout {
         id: mainRow
         anchors.fill: parent
-        spacing: PlasmaCore.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing
 
         Rectangle {
             id: barFrame
@@ -41,7 +41,7 @@ MouseArea {
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: bars.childrenRect.width + 2
             color: "transparent"
-            border.color: PlasmaCore.Theme.textColor
+            border.color: Kirigami.Theme.textColor
             border.width: 1
             radius: 2
             clip: true
@@ -113,7 +113,7 @@ MouseArea {
 
             Text {
                 text: "CPU: " + root.cpuPercent.toFixed(0) + " %  |  " + (root.cpuTemps.length ? root.cpuTemps.map(function(t) { return t.toFixed(0); }).join(" / ") : "n/a") + " °C"
-                color: PlasmaCore.Theme.textColor
+                color: Kirigami.Theme.textColor
                 font.pointSize: compact.labelSize()
                 verticalAlignment: Text.AlignVCenter
                 Layout.fillHeight: true
@@ -121,7 +121,7 @@ MouseArea {
 
             Text {
                 text: "RAM: " + root.ramData.used_gb.toFixed(2) + " / " + root.ramData.total_gb.toFixed(2) + " GB"
-                color: PlasmaCore.Theme.textColor
+                color: Kirigami.Theme.textColor
                 font.pointSize: compact.labelSize()
                 verticalAlignment: Text.AlignVCenter
                 Layout.fillHeight: true
@@ -129,7 +129,7 @@ MouseArea {
 
             Text {
                 text: "VRAM: " + root.vramData.used_mb + " / " + root.vramData.total_mb + " MB"
-                color: PlasmaCore.Theme.textColor
+                color: Kirigami.Theme.textColor
                 font.pointSize: compact.labelSize()
                 verticalAlignment: Text.AlignVCenter
                 Layout.fillHeight: true

@@ -32,14 +32,27 @@ if [ ! -d "$PKG_DIR" ]; then
     exit 1
 fi
 
+# Plasma-Version anhand des vorhandenen kpackagetool erkennen
+if command -v kpackagetool6 >/dev/null 2>&1; then
+    KPACKAGETOOL=kpackagetool6
+    KQUITAPP=kquitapp6
+    VARIANT=plasma6
+elif command -v kpackagetool5 >/dev/null 2>&1; then
+    KPACKAGETOOL=kpackagetool5
+    KQUITAPP=kquitapp5
+    VARIANT=plasma5
+else
+    KPACKAGETOOL=
+fi
+
 MISSING=()
 
 if ! command -v python3 >/dev/null 2>&1; then
     MISSING+=(python3)
 fi
 
-if ! command -v kpackagetool5 >/dev/null 2>&1; then
-    MISSING+=(kpackagetool5)
+if [ -z "$KPACKAGETOOL" ]; then
+    MISSING+=(kpackagetool6)
 fi
 
 install_missing() {
@@ -58,13 +71,42 @@ install_missing() {
         echo "Bitte installiere manuell: ${MISSING[*]}"
         exit 1
     fi
+    # Nach der Installation erneut erkennen
+    if [ -z "$KPACKAGETOOL" ]; then
+        if command -v kpackagetool6 >/dev/null 2>&1; then
+            KPACKAGETOOL=kpackagetool6
+            KQUITAPP=kquitapp6
+            VARIANT=plasma6
+        elif command -v kpackagetool5 >/dev/null 2>&1; then
+            KPACKAGETOOL=kpackagetool5
+            KQUITAPP=kquitapp5
+            VARIANT=plasma5
+        fi
+    fi
 }
 
 install_missing
 
+if [ -z "$KPACKAGETOOL" ]; then
+    echo "Fehler: Weder kpackagetool6 noch kpackagetool5 gefunden."
+    exit 1
+fi
+
 if ! command -v nvidia-smi >/dev/null 2>&1; then
     echo "Hinweis: nvidia-smi nicht gefunden. Die VRAM-Anzeige wird nicht funktionieren."
 fi
+
+# Paket fuer die erkannte Variante in einem Tempdir zusammenbauen
+BUILD_DIR=$(mktemp -d)
+trap 'rm -rf "$BUILD_DIR"' EXIT
+PKG_BUILD="$BUILD_DIR/com.kai.xeonsysmon"
+
+cp -r "$PKG_DIR" "$PKG_BUILD"
+mv "$PKG_BUILD/metadata.$VARIANT.json" "$PKG_BUILD/metadata.json"
+mv "$PKG_BUILD/contents/ui/main.$VARIANT.qml" "$PKG_BUILD/contents/ui/main.qml"
+rm -f "$PKG_BUILD"/metadata.plasma*.json "$PKG_BUILD/contents/ui/main.plasma*.qml"
+
+echo "Baue Plasmoid-Variante: $VARIANT"
 
 # Hilfsfunktion: Befehle als Desktop-Benutzer ausfuehren (falls mit sudo gestartet wurde)
 run_as_user() {
@@ -75,27 +117,41 @@ run_as_user() {
     fi
 }
 
-# Lade DISPLAY, XAUTHORITY und DBUS_SESSION_BUS_ADDRESS aus der laufenden plasmashell-Umgebung
+# Lade DISPLAY, XAUTHORITY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR und
+# DBUS_SESSION_BUS_ADDRESS aus der laufenden plasmashell-Umgebung
 load_session_env() {
     local pid
     pid=$(pgrep -u "$ACTUAL_USER" -x plasmashell | head -n1)
     if [ -n "$pid" ] && [ -r "/proc/$pid/environ" ]; then
         while IFS='=' read -r key value; do
             case "$key" in
-                DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)
+                DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)
                     export "$key=$value"
                     ;;
             esac
-        done < <(tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS)=')
+        done < <(tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^(DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS)=')
     fi
 }
 
-if run_as_user kpackagetool5 -t Plasma/Applet --list 2>/dev/null | grep -q '^com.kai.xeonsysmon$'; then
+INSTALLED_DIR="$USER_HOME/.local/share/plasma/plasmoids/com.kai.xeonsysmon"
+LISTED=false
+if run_as_user "$KPACKAGETOOL" -t Plasma/Applet --list 2>/dev/null | grep -q '^com.kai.xeonsysmon$'; then
+    LISTED=true
+fi
+
+if [ "$LISTED" = false ] && [ -d "$INSTALLED_DIR" ]; then
+    # Verwaiste Installation im alten KPackage-Format (z. B. nach Plasma-5->6-Upgrade):
+    # kpackagetool6 kann sie weder upgraden noch entfernen -> manuell wegraeumen
+    echo "Entferne veraltete Installation ($INSTALLED_DIR) ..."
+    run_as_user rm -rf "$INSTALLED_DIR"
+fi
+
+if [ "$LISTED" = true ]; then
     echo "Aktualisiere Plasmoid ..."
-    run_as_user kpackagetool5 -t Plasma/Applet --upgrade "$PKG_DIR"
+    run_as_user "$KPACKAGETOOL" -t Plasma/Applet --upgrade "$PKG_BUILD"
 else
     echo "Installiere Plasmoid ..."
-    run_as_user kpackagetool5 -t Plasma/Applet --install "$PKG_DIR"
+    run_as_user "$KPACKAGETOOL" -t Plasma/Applet --install "$PKG_BUILD"
 fi
 
 if [ "$RESTART" = true ]; then
@@ -106,27 +162,35 @@ if [ "$RESTART" = true ]; then
 
         # Fallback-Werte, falls die laufende plasmashell-Umgebung nicht ausgelesen werden kann
         [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$ACTUAL_USER")/bus"
+        [ -z "$XDG_RUNTIME_DIR" ] && export XDG_RUNTIME_DIR="/run/user/$(id -u "$ACTUAL_USER")"
         [ -z "$DISPLAY" ] && export DISPLAY=":0"
         [ -z "$XAUTHORITY" ] && export XAUTHORITY="$USER_HOME/.Xauthority"
 
-        if [ "$EUID" -eq 0 ]; then
-            sudo -u "$ACTUAL_USER" \
-                env DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-                    DISPLAY="$DISPLAY" \
-                    XAUTHORITY="$XAUTHORITY" \
-                    kquitapp5 plasmashell || true
-            sleep 1
-            sudo -u "$ACTUAL_USER" \
-                env DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-                    DISPLAY="$DISPLAY" \
-                    XAUTHORITY="$XAUTHORITY" \
-                    bash -c 'nohup plasmashell --replace >/dev/null 2>&1 &'
+        SESSION_ENV=(
+            "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"
+            "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
+            "DISPLAY=$DISPLAY"
+            "XAUTHORITY=$XAUTHORITY"
+        )
+        [ -n "$WAYLAND_DISPLAY" ] && SESSION_ENV+=("WAYLAND_DISPLAY=$WAYLAND_DISPLAY")
+
+        # Plasma 6 laeuft als systemd-User-Service; das ist der sauberste Neustart
+        if [ "$VARIANT" = plasma6 ] && \
+           run_as_user env "${SESSION_ENV[@]}" systemctl --user restart plasma-plasmashell.service 2>/dev/null; then
+            echo "plasmashell wurde ueber systemd neu gestartet."
         else
-            kquitapp5 plasmashell || true
-            sleep 1
-            nohup plasmashell --replace >/dev/null 2>&1 &
+            if [ "$EUID" -eq 0 ]; then
+                sudo -u "$ACTUAL_USER" env "${SESSION_ENV[@]}" "$KQUITAPP" plasmashell || true
+                sleep 1
+                sudo -u "$ACTUAL_USER" env "${SESSION_ENV[@]}" \
+                    bash -c 'nohup plasmashell --replace >/dev/null 2>&1 &'
+            else
+                env "${SESSION_ENV[@]}" "$KQUITAPP" plasmashell || true
+                sleep 1
+                env "${SESSION_ENV[@]}" bash -c 'nohup plasmashell --replace >/dev/null 2>&1 &'
+            fi
+            echo "plasmashell wird im Hintergrund neu gestartet."
         fi
-        echo "plasmashell wird im Hintergrund neu gestartet."
     else
         echo "plasmashell laeuft nicht. Bitte melde dich ab/an, um das Widget zu verwenden."
     fi

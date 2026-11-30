@@ -1,0 +1,25 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Kai"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Show physical Xeon core usage, RAM and VRAM in the panel",
+        "Description[de]": "Physische Xeon-Kernauslastung, RAM und VRAM in der Kontrollleiste",
+        "Icon": "org.kde.ksysguard",
+        "Id": "com.kai.xeonsysmon",
+        "License": "MIT",
+        "Name": "Xeon System Monitor",
+        "Name[de]": "Xeon System Monitor",
+        "ServiceTypes": [
+            "Plasma/Applet"
+        ],
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

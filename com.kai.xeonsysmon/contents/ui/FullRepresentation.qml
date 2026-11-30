@@ -1,14 +1,13 @@
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
-import org.kde.plasma.plasmoid 2.0
-import org.kde.plasma.core 2.0 as PlasmaCore
-import org.kde.plasma.components 2.0 as PlasmaComponents
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
 
 Item {
     id: full
 
     implicitWidth: 480
-    implicitHeight: layout.implicitHeight + PlasmaCore.Units.smallSpacing * 2
+    implicitHeight: layout.implicitHeight + Kirigami.Units.smallSpacing * 2
 
     function heatColor(p) {
         return Qt.hsva(0.33 * (1 - Math.min(p, 100) / 100), 1, 1, 1);
@@ -32,9 +31,9 @@ Item {
         id: layout
         anchors {
             fill: parent
-            margins: PlasmaCore.Units.smallSpacing
+            margins: Kirigami.Units.smallSpacing
         }
-        spacing: PlasmaCore.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing
 
         PlasmaComponents.Label {
             text: "Physische Kerne (2 × Xeon E5-2697 v4)"
@@ -45,20 +44,20 @@ Item {
         RowLayout {
             id: coreRows
             Layout.fillWidth: true
-            spacing: PlasmaCore.Units.smallSpacing * 2
+            spacing: Kirigami.Units.smallSpacing * 2
 
             readonly property int half: Math.floor(root.coreData.length / 2)
 
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: PlasmaCore.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
 
                 Repeater {
                     model: coreRows.half
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: PlasmaCore.Units.smallSpacing
+                        spacing: Kirigami.Units.smallSpacing
 
                         PlasmaComponents.Label {
                             text: full.coreName(index)
@@ -69,7 +68,7 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 12
-                            color: PlasmaCore.Theme.backgroundColor
+                            color: Kirigami.Theme.backgroundColor
                             radius: 2
 
                             Rectangle {
@@ -96,13 +95,13 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: PlasmaCore.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
 
                 Repeater {
                     model: coreRows.half
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: PlasmaCore.Units.smallSpacing
+                        spacing: Kirigami.Units.smallSpacing
 
                         PlasmaComponents.Label {
                             text: full.coreName(index + coreRows.half)
@@ -113,7 +112,7 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 12
-                            color: PlasmaCore.Theme.backgroundColor
+                            color: Kirigami.Theme.backgroundColor
                             radius: 2
 
                             Rectangle {
